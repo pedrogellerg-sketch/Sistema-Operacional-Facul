@@ -13,17 +13,25 @@ import {
 
 import { cn } from '@/lib/utils'
 
+/**
+ * Abas da barra inferior, que é a única navegação no celular.
+ *
+ * O Calendário ficava só no menu de desktop, e o resultado é que no celular ele
+ * simplesmente não existia — não havia caminho até ele. Era a tela que responde
+ * "o que cai na quinta que vem" e "quantos dias faltam para a AV", e estava
+ * inalcançável justo no aparelho em que o app é usado.
+ */
 const TABS = [
   { to: '/', label: 'Hoje', icon: Home },
   { to: '/amanha', label: 'Amanhã', icon: CalendarDays },
   { to: '/agora', label: 'Agora', icon: Zap, highlight: true },
+  { to: '/calendario', label: 'Calendário', icon: CalendarRange },
   { to: '/treino', label: 'Treino', icon: Dumbbell },
   { to: '/progresso', label: 'Progresso', icon: BarChart3 },
 ] as const
 
 /** Abas secundárias — acessíveis pelo desktop e por atalhos nas telas. */
 const DESKTOP_EXTRA = [
-  { to: '/calendario', label: 'Calendário', icon: CalendarRange },
   { to: '/estudos', label: 'Estudos', icon: GraduationCap },
   { to: '/comida', label: 'Alimentação', icon: Apple },
 ] as const

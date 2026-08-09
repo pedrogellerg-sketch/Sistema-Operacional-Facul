@@ -80,6 +80,12 @@ apostila em destaque e videoaulas. Três telas entram nela: preparar amanhã
 texto — justo onde ler errado desloca o cronograma inteiro. **Não crie uma
 quarta.**
 
+**7. A barra inferior é a única navegação do celular.** O que não está em `TABS`,
+em `components/layout/AppShell.tsx`, **não existe no telefone** — e o telefone é
+onde o app é usado. O Calendário ficou meses só no menu de desktop, e na prática
+era como se a tela não tivesse sido construída. Antes de dar por pronta uma tela
+nova, confira se há caminho até ela no celular.
+
 **6. AV1 e AV2 são períodos, não provas.** `data/assessments.ts` separa o
 *formato* (fixo: objetiva de 90 questões em duas partes, ou dissertativa de três
 dias) das *datas* (do calendário), e distribui as partes pelos dias reservados.
@@ -273,13 +279,22 @@ escreve de cabeça.** Ou se busca e se confere, ou não entra no produto.
 - **Cinco aulas sem conteúdo**, por erro dos documentos originais ou por
   ausência neles: Geografia 20, Biologia I 14, Redação 16, EFL 15 e 16. O
   Fernando vai confirmar com os professores qual aula cai nesses dias e informar;
-  a correção então é manual, pela tela de importação.
+  a correção então é manual, pela tela de importação. Some-se a Biologia I 8,
+  que existe no PDF como célula vazia e por isso ficou com um objetivo no lugar
+  do título.
 
 **Decidido com o usuário — não gastar tempo com:**
 
 - **Filosofia, Sociologia e Inglês** ficam sem plano de propósito (6 aulas
   semanais sem conteúdo no app). Ele optou por ignorá-las.
-- **Biologia II** aguarda a escola enviar o planejamento. Nada a fazer até lá.
+- **Biologia II chegou** e está importada: 26 aulas e 3 provas, de 31/07 a 13/11.
+  O documento traz **data explícita** em cada aula, o que rendeu um perfil de
+  leitura novo (`data_solta`): número, data e só então o título, cada um na sua
+  linha. É perfil próprio, e não mais uma variante em `parseNumeradaData`,
+  porque a ordem lá é outra e aquele parser já cobre quatro arranjos da
+  Química — mexer nele para atender um quinto é o caminho conhecido para
+  quebrar Química. Uma aula pode ocupar mais de um encontro, e as datas vêm
+  empilhadas (`017 / 09/10 / e / 16/10`): a quantidade vira `span`.
 - **Leitor genérico de PDF de vestibular** continua fora do escopo: sofisticado
   demais para o retorno, a dois meses da prova. O que se faz é o caminho da
   seção 5.1 — uma prova por vez, com o script apontando para o arquivo. A troca

@@ -6,9 +6,10 @@ import type { ISODate } from '@/types'
 import type { ScheduledLesson } from '@/types/curriculum'
 import { Button } from '@/components/ui/Button'
 import { Card, SectionTitle } from '@/components/ui/Card'
-import { Chip } from '@/components/ui/Chip'
+import { Chip, Segmented } from '@/components/ui/Chip'
 import { LessonDetail } from '@/components/study/LessonDetail'
 import { ScheduleAdjust } from '@/components/study/ScheduleAdjust'
+import { SubjectAgenda } from '@/components/study/SubjectAgenda'
 import { PageHeader } from '@/components/layout/PageHeader'
 
 import { useAppStore } from '@/store/appStore'
@@ -19,6 +20,18 @@ import { addDays, formatLongDate, fromISODate, toISODate, todayISO, weekdayOf } 
 import { cn } from '@/lib/utils'
 
 const DIA_CURTO = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+
+type Vista = 'mes' | 'materias'
+
+/**
+ * Duas leituras do mesmo semestre. "Mês" responde o que cai num dia; "Matérias"
+ * responde onde cada disciplina está e para onde vai. Uma não substitui a
+ * outra, e as duas saem do mesmo cronograma derivado.
+ */
+const VISTAS = [
+  { value: 'mes' as Vista, label: 'Mês' },
+  { value: 'materias' as Vista, label: 'Matérias' },
+]
 
 /**
  * Calendário do bimestre — a visão geral que faltava.
@@ -44,6 +57,7 @@ export function CalendarScreen() {
   const [mes, setMes] = useState(() => hoje.slice(0, 7))
   const [dia, setDia] = useState<ISODate>(hoje)
   const [aberta, setAberta] = useState<string | null>(null)
+  const [vista, setVista] = useState<Vista>('mes')
 
   const subjectName = (id: string) =>
     subjects.find((s) => s.id === id)?.name ??
@@ -124,9 +138,26 @@ export function CalendarScreen() {
     fromISODate(`${mes}-01` as ISODate),
   )
 
+  if (vista === 'materias') {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Calendário" subtitle="O semestre por matéria, com o ritmo de cada uma." />
+        <Segmented value={vista} options={VISTAS} onChange={setVista} />
+        <SubjectAgenda
+          agenda={agenda}
+          hoje={hoje}
+          subjectName={subjectName}
+          subjectColor={subjectColor}
+        />
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title="Calendário" subtitle="Toque num dia para ver as aulas e o conteúdo." />
+
+      <Segmented value={vista} options={VISTAS} onChange={setVista} />
 
       {/* ── Grade do mês ────────────────────────────────── */}
       <Card className="p-3">

@@ -11,7 +11,13 @@ import { uid } from '@/lib/utils'
  * Matemática declara o bimestre errado, Geografia repete um número).
  */
 
-export type ProfileId = 'numerada' | 'semana_aula' | 'intervalo' | 'numerada_data' | 'pares'
+export type ProfileId =
+  | 'numerada'
+  | 'semana_aula'
+  | 'intervalo'
+  | 'numerada_data'
+  | 'data_solta'
+  | 'pares'
 
 export interface ParsedDoc {
   subjectGuess: string | null
@@ -87,6 +93,8 @@ export function detectProfile(text: string): ProfileId {
   if (/^\d{2}\s+\d{2}\s+/m.test(text)) return 'semana_aula' // História: SEM + AULA
   if (/Aulas?\s+\d+(,\s*\d+)*\s*(e\s*\d+)?\s+Conte[úu]do/i.test(text)) return 'intervalo' // Física
   if (/^\(\d{1,2}\/\d{1,2}\)$/m.test(text)) return 'numerada_data' // Química
+  // Biologia II: número, data sem parênteses e só então o título.
+  if ((text.match(/^(?:\d{1,3}|AV\d)\n\d{1,2}\/\d{1,2}$/gm) ?? []).length >= 4) return 'data_solta'
   if (/^\d{1,3}\s*$/m.test(text) || /^\d{2,3}\s+\S/m.test(text)) return 'numerada'
   return 'numerada'
 }
@@ -148,7 +156,11 @@ export function parseMaterial(text: string): MaterialRef {
 function detectKind(title: string): LessonKind {
   const t = title.toUpperCase()
   if (/F[ÉE]RIAS|FERIADO|SEM AULA/.test(t)) return 'feriado'
-  if (/APLICA[ÇC][ÃA]O DA AV|^AV\d|AVALIA[ÇC][ÃA]O|SIMULADO|APRESENTA[ÇC][ÕO]ES DA AV/.test(t))
+  // "PROVA AV1" é como Biologia II escreve; as outras disciplinas abrem com
+  // "AV1" direto, e `^AV\d` sozinho deixava a prova classificada como aula.
+  if (
+    /APLICA[ÇC][ÃA]O DA AV|^AV\d|PROVA\s+AV\d|AVALIA[ÇC][ÃA]O|SIMULADO|APRESENTA[ÇC][ÕO]ES DA AV/.test(t)
+  )
     return 'avaliacao'
   if (/CORRE[ÇC][ÃA]O|DEVOLUTIVA/.test(t)) return 'correcao'
 
@@ -171,6 +183,10 @@ function makeLesson(
 ): CurriculumLesson {
   const fields = splitFields(block)
   const homework = fields.TAREFA ? normalizeText(fields.TAREFA) : null
+  // Limpa antes de classificar: `detectKind` ancora em `^AV\d`, e o "E" solto
+  // que a Biologia I traz na frente deixava "E AV2 - 3 BIMESTRE" como aula
+  // comum, escondendo uma prova do calendário.
+  const limpo = limparTitulo(normalizeText(title))
 
   return {
     id: uid('cl-'),
@@ -179,8 +195,8 @@ function makeLesson(
     span: 1,
     week: null,
     track: null,
-    kind: detectKind(title),
-    title: normalizeText(title),
+    kind: detectKind(limpo),
+    title: limpo,
     objectives: toList(fields.OBJETIVOS),
     strategies: toList(fields.ESTRATEGIAS),
     homework,
@@ -198,6 +214,33 @@ function isoFromBR(day: string, month: string, year: number): string {
   return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
 }
 
+/**
+ * O "título" é na verdade cabeçalho ou rodapé do documento?
+ *
+ * A extração perde o "º" de "3º BIMESTRE", e o que sobra — `3 BIMESTRE` — tem a
+ * forma exata de uma aula numerada. O mesmo vale para a linha de série e para o
+ * nome do plano quando caem coladas a um número de página.
+ */
+function ehMobiliaDeDocumento(titulo: string): boolean {
+  const t = titulo.trim().toUpperCase()
+  return (
+    /^BIMESTRE$/.test(t) ||
+    /^S[ÉE]RIE\b/.test(t) ||
+    /^PLANO DE AULA\b/.test(t) ||
+    /^CONTE[ÚU]DO$/.test(t)
+  )
+}
+
+/**
+ * Tira o "E" solto que abre alguns títulos da Biologia I.
+ *
+ * No PDF a célula da esquerda traz "007 E", com o "E" ligando duas aulas na
+ * mesma linha da tabela. Na extração ele gruda no título: "E AVALIAÇÃO AV1".
+ */
+function limparTitulo(titulo: string): string {
+  return titulo.replace(/^\s*E\s+(?=[A-ZÁÂÃÉÊÍÓÔÕÚÇ])/, '').trim()
+}
+
 /** Matemática, Geografia, Biologia, Literatura: número + título + campos. */
 function parseNumerada(text: string, subjectId: string): CurriculumLesson[] {
   // Mínimo de 3 caracteres, não 4: em Matemática as duas avaliações do bimestre
@@ -210,6 +253,10 @@ function parseNumerada(text: string, subjectId: string): CurriculumLesson[] {
   marks.forEach((m, i) => {
     // "15 e" é metade de uma dupla (layout da Redação), não título de aula.
     if (/^(e|de|da|do)$/i.test(m[2].trim())) return
+    // "3 BIMESTRE" é o cabeçalho do documento com o "º" perdido na extração —
+    // o leitor lia como aula 3 e a Biologia I ganhava uma aula fantasma
+    // chamada "BIMESTRE", que agora aparece na visão por matéria.
+    if (ehMobiliaDeDocumento(m[2])) return
     const start = m.index! + m[0].length
     const end = i + 1 < marks.length ? marks[i + 1].index! : text.length
     out.push(makeLesson(subjectId, Number(m[1]), m[2], text.slice(start, end)))
@@ -357,6 +404,60 @@ function parseIntervalo(text: string, subjectId: string): CurriculumLesson[] {
 }
 
 /** Química, EFL: número seguido de data entre parênteses. */
+/**
+ * Biologia II: número, data e só então o título, cada um na sua linha.
+ *
+ *     024
+ *     13/11
+ *     REVISÃO - SEGUNDA LEI DE MENDEL, INTERAÇÕES GÊNICAS E LINKAGE
+ *
+ * Perfil próprio, e não mais uma variante em `parseNumeradaData`, por dois
+ * motivos. A ordem é outra — lá o título vem antes da data —, e aquele parser
+ * já cobre quatro arranjos do documento de Química; mexer nele para atender um
+ * quinto é o caminho conhecido para quebrar Química de novo.
+ *
+ * Duas particularidades deste documento:
+ *
+ * - **Uma aula pode ocupar mais de um encontro**, e as datas vêm empilhadas,
+ *   às vezes ligadas por "e": `017 / 09/10 / e / 16/10 / BIOTECNOLOGIA`. A
+ *   primeira data é a que vale como início; a quantidade vira `span`, que é o
+ *   que faz o cronograma reservar os encontros seguintes para a mesma aula.
+ * - **As aulas vêm em ordem decrescente**, da mais recente para a mais antiga.
+ *   Não faz diferença para a leitura, mas explica a ordenação final.
+ */
+function parseDataSolta(text: string, subjectId: string, year: number): CurriculumLesson[] {
+  /**
+   * Uma ou mais datas entre o número e o título. `(?:e\n)?` cobre o "e" que a
+   * escola escreve entre duas datas; sem ele, o título capturado vira "e".
+   */
+  const re = /^(\d{1,3}|AV\d)\n((?:\d{1,2}\/\d{1,2}\n(?:e\n)?)+)([^\n]{3,160})$/gm
+  const marks = [...text.matchAll(re)]
+  const out: CurriculumLesson[] = []
+
+  marks.forEach((m, i) => {
+    const start = m.index! + m[0].length
+    const end = i + 1 < marks.length ? marks[i + 1].index! : text.length
+
+    const datas = [...m[2].matchAll(/(\d{1,2})\/(\d{1,2})/g)]
+    const [, dia, mes] = datas[0]
+
+    // "AV1"/"AV2" não são aula numerada; entram com número 0 e o tipo cuida do
+    // resto. Ordenar por data mantém a sequência correta mesmo assim.
+    const numero = /^AV/.test(m[1]) ? 0 : Number(m[1])
+
+    out.push(
+      makeLesson(subjectId, numero, m[3], text.slice(start, end), {
+        declaredDate: isoFromBR(dia, mes, year),
+        span: datas.length,
+        order: numero,
+      }),
+    )
+  })
+
+  // O documento lista da última aula para a primeira; o app espera cronológico.
+  return out.sort((a, b) => (a.declaredDate ?? '').localeCompare(b.declaredDate ?? ''))
+}
+
 function parseNumeradaData(text: string, subjectId: string, year: number): CurriculumLesson[] {
   const re = /^(\d{1,3})\s*\n([^\n]{3,160})\n\((\d{1,2})\/(\d{1,2})\)/gm
   const marks = [...text.matchAll(re)]
@@ -537,7 +638,9 @@ export function parsePlan(rawText: string, override?: { subjectId?: string }): P
         ? parseIntervalo(text, subjectId)
         : profile === 'numerada_data'
           ? parseNumeradaData(text, subjectId, year)
-          : profile === 'pares'
+          : profile === 'data_solta'
+            ? parseDataSolta(text, subjectId, year)
+            : profile === 'pares'
             ? parsePares(text, subjectId, year)
             : parseNumerada(text, subjectId)
 

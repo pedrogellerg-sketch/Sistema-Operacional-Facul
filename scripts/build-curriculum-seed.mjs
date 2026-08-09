@@ -29,6 +29,7 @@ const FILES = {
   'fisica.txt': 'fis',
   'quimica.txt': 'qui',
   'biologia1.txt': 'bio1',
+  'biologia2.txt': 'bio2',
   'historia.txt': 'his',
   'geografia.txt': 'geo',
   'redacao.txt': 'red',
