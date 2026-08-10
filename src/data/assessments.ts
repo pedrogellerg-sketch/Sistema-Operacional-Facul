@@ -10,9 +10,12 @@ import type { SchoolCalendar } from '@/types/curriculum'
  * objetiva; no 4º é a dissertativa.
  *
  * O modelo separa duas coisas que mudam em ritmos diferentes: o *formato*
- * (fixo, definido pela escola) e as *datas* (vêm do calendário). As partes são
- * distribuídas pelas datas disponíveis, então a mesma objetiva funciona tanto
- * aplicada num dia só quanto dividida em dois.
+ * (fixo, definido pela escola) e as *datas* (vêm do calendário).
+ *
+ * **Objetiva é num dia; dissertativa ocupa três.** A objetiva tem duas partes,
+ * mas elas são antes e depois do intervalo — não são dois dias. Confundir isso
+ * fazia a prova aparecer partida em duas datas, com metade das matérias em
+ * cada uma, e o Fernando estudaria para a metade errada.
  */
 
 export type ExamFormat = 'objetiva' | 'dissertativa'
@@ -26,7 +29,10 @@ export interface ExamSubject {
   questions: number | null
 }
 
-/** Um turno de prova. Duas por dia: manhã e o bloco longo até as 13h35. */
+/**
+ * Um bloco de prova. São dois por dia, separados pelo intervalo: o primeiro vai
+ * até as 09:45, o recreio ocupa a meia hora seguinte e o segundo vai até 13:35.
+ */
 export interface ExamPart {
   label: string
   start: Clock
@@ -40,17 +46,16 @@ const S = (subjectIds: string[], label: string, questions: number | null): ExamS
   questions,
 })
 
-const MANHA = { label: '1ª parte', start: '07:15' as Clock, end: '09:45' as Clock }
-const TARDE = { label: '2ª parte', start: '10:15' as Clock, end: '13:35' as Clock }
+const ANTES_DO_INTERVALO = { label: '1ª parte', start: '07:15' as Clock, end: '09:45' as Clock }
+const DEPOIS_DO_INTERVALO = { label: '2ª parte', start: '10:15' as Clock, end: '13:35' as Clock }
 
 /**
- * Objetiva — 90 questões, 45 por parte.
- *
- * Aplicada num dia quando o calendário reserva um; em dois, uma parte por dia.
+ * Objetiva — 90 questões, 45 por parte, **num único dia**. A divisão em duas
+ * partes é o intervalo do meio da manhã, não uma segunda data.
  */
 export const OBJETIVA: ExamPart[] = [
   {
-    ...MANHA,
+    ...ANTES_DO_INTERVALO,
     subjects: [
       S(['fil'], 'Filosofia', 5),
       S(['ing'], 'Inglês', 5),
@@ -61,7 +66,7 @@ export const OBJETIVA: ExamPart[] = [
     ],
   },
   {
-    ...TARDE,
+    ...DEPOIS_DO_INTERVALO,
     subjects: [
       S(['geo'], 'Geografia', 10),
       S(['fis'], 'Física', 10),
@@ -75,14 +80,14 @@ export const OBJETIVA: ExamPart[] = [
 /** Dissertativa — três dias, duas partes por dia. */
 export const DISSERTATIVA: ExamPart[] = [
   {
-    ...MANHA,
+    ...ANTES_DO_INTERVALO,
     subjects: [S(['red'], 'Redação', null), S(['fil'], 'Filosofia', 2), S(['soc'], 'Sociologia', 2)],
   },
-  { ...TARDE, subjects: [S(['geo'], 'Geografia', 5), S(['fis'], 'Física', 5)] },
-  { ...MANHA, subjects: [S(['efl'], 'FL', 4), S(['lit'], 'Literatura', 4)] },
-  { ...TARDE, subjects: [S(['bio1', 'bio2'], 'Biologia', 5), S(['qui'], 'Química', 5)] },
-  { ...MANHA, subjects: [S(['mat'], 'Matemática', 8)] },
-  { ...TARDE, subjects: [S(['his'], 'História', 5), S(['ing'], 'Inglês', 3)] },
+  { ...DEPOIS_DO_INTERVALO, subjects: [S(['geo'], 'Geografia', 5), S(['fis'], 'Física', 5)] },
+  { ...ANTES_DO_INTERVALO, subjects: [S(['efl'], 'FL', 4), S(['lit'], 'Literatura', 4)] },
+  { ...DEPOIS_DO_INTERVALO, subjects: [S(['bio1', 'bio2'], 'Biologia', 5), S(['qui'], 'Química', 5)] },
+  { ...ANTES_DO_INTERVALO, subjects: [S(['mat'], 'Matemática', 8)] },
+  { ...DEPOIS_DO_INTERVALO, subjects: [S(['his'], 'História', 5), S(['ing'], 'Inglês', 3)] },
 ]
 
 /**
@@ -119,9 +124,21 @@ export interface AssessmentPeriod {
   totalQuestions: number
 }
 
-/** Distribui as partes do formato pelas datas reservadas no calendário. */
-function distribuir(parts: ExamPart[], dates: ISODate[]): ExamDay[] {
+/**
+ * Distribui as partes do formato pelas datas reservadas no calendário.
+ *
+ * **A objetiva é sempre num dia só.** As duas partes não são dois dias: são
+ * antes e depois do intervalo, com o recreio entre 09:45 e 10:15. Quem manda
+ * aqui é o formato, não a quantidade de datas no calendário — antes era o
+ * contrário, e um dia sobrando na planilha da escola fazia a objetiva aparecer
+ * partida em dois dias, com metade das matérias em cada um.
+ *
+ * A dissertativa é que ocupa três dias, duas partes por dia.
+ */
+function distribuir(format: ExamFormat, parts: ExamPart[], dates: ISODate[]): ExamDay[] {
   if (dates.length === 0) return []
+  if (format === 'objetiva') return [{ date: dates[0], parts }]
+
   const porDia = Math.ceil(parts.length / dates.length)
   return dates.map((date, i) => ({
     date,
@@ -162,7 +179,7 @@ export function buildAssessmentPeriods(
     const format = formatoDa(g.label, bimestre)
     if (!format) return []
 
-    const days = distribuir(format === 'objetiva' ? OBJETIVA : DISSERTATIVA, g.dates)
+    const days = distribuir(format, format === 'objetiva' ? OBJETIVA : DISSERTATIVA, g.dates)
     const totalQuestions = days
       .flatMap((d) => d.parts)
       .flatMap((p) => p.subjects)
@@ -175,8 +192,10 @@ export function buildAssessmentPeriods(
         bimester: bimestre,
         format,
         days,
-        from: g.dates[0],
-        to: g.dates[g.dates.length - 1],
+        // Vem dos dias efetivamente usados, não das datas cruas: a objetiva
+        // ocupa só a primeira, mesmo que o calendário reserve mais.
+        from: days[0]?.date ?? g.dates[0],
+        to: days[days.length - 1]?.date ?? g.dates[0],
         totalQuestions,
       },
     ]

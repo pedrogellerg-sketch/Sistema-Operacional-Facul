@@ -103,8 +103,10 @@ const EVENTS: Array<[date: string, kind: SchoolEvent['kind'], label: string, opt
   ['2026-07-29', 'inicio', 'Retorno das aulas'],
   ['2026-08-01', 'simulado', 'Simulado Fuvest', { exam: 'fuvest' }],
   ['2026-08-15', 'simulado', 'Simulado Unicamp', { exam: 'unicamp' }],
+  // Um dia só: a AV1 do 3º bimestre é a objetiva, e objetiva não se divide em
+  // dias — as duas partes são antes e depois do intervalo. Confirmado pelo
+  // Fernando e pelo plano de Biologia II, que marca "PROVA AV1" só em 25/08.
   ['2026-08-25', 'avaliacao', 'AV1'],
-  ['2026-08-26', 'avaliacao', 'AV1'],
   ['2026-08-29', 'simulado', 'Simulado Unesp', { exam: 'unesp' }],
   ['2026-09-07', 'feriado', 'Independência do Brasil', { suspendsClasses: true }],
   ['2026-09-12', 'simulado', 'Simulado ENEM', { exam: 'enem' }],

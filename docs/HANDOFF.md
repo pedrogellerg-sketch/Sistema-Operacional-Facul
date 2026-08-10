@@ -81,10 +81,16 @@ texto — justo onde ler errado desloca o cronograma inteiro. **Não crie uma
 quarta.**
 
 **6. AV1 e AV2 são períodos, não provas.** `data/assessments.ts` separa o
-*formato* (fixo: objetiva de 90 questões em duas partes, ou dissertativa de três
-dias) das *datas* (do calendário), e distribui as partes pelos dias reservados.
-A ordem inverte a cada bimestre — no 3º a AV1 é a objetiva, no 4º é a
-dissertativa. Quem assumir "AV1 é sempre a objetiva" erra metade do ano.
+*formato* (fixo, definido pela escola) das *datas* (do calendário). Dois fatos
+que parecem detalhe e não são:
+
+- **A ordem inverte a cada bimestre** — no 3º a AV1 é a objetiva, no 4º é a
+  dissertativa. Quem assumir "AV1 é sempre a objetiva" erra metade do ano.
+- **Objetiva é num dia; dissertativa ocupa três.** A objetiva tem 90 questões em
+  duas partes, mas as partes são *antes e depois do intervalo*, não dois dias.
+  O código deixava a quantidade de datas do calendário decidir o formato, e uma
+  data a mais na planilha da escola partia a prova em dois dias com metade das
+  matérias em cada um. Hoje quem manda é o formato.
 
 **7. Tela sem caminho é tela que não existe.** Duas funcionalidades inteiras
 ficaram invisíveis por isso — o Calendário, que só estava no menu de desktop, e
