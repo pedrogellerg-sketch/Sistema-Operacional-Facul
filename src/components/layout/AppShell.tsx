@@ -7,6 +7,7 @@ import {
   CalendarRange,
   Dumbbell,
   GraduationCap,
+  HelpCircle,
   Home,
   Zap,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ const TABS = [
 
 /** Abas secundárias — acessíveis pelo desktop e por atalhos nas telas. */
 const DESKTOP_EXTRA = [
+  { to: '/duvidas', label: 'Dúvidas', icon: HelpCircle },
   { to: '/estudos', label: 'Estudos', icon: GraduationCap },
   { to: '/comida', label: 'Alimentação', icon: Apple },
 ] as const

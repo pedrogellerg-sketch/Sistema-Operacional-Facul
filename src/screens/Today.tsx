@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Flame, School, Settings2, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, Flame, HelpCircle, School, Settings2, ShieldAlert } from 'lucide-react'
 
 import { Card, SectionTitle } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
@@ -12,6 +12,7 @@ import { StatusStrip } from '@/components/home/StatusStrip'
 
 import { useClock } from '@/hooks/useClock'
 import { useAppStore } from '@/store/appStore'
+import { useCurriculumStore } from '@/store/curriculumStore'
 import { useAgenda, useDayStatus, useMissingEssentials, useNow, useStreak } from '@/store/selectors'
 import { daysBetween, formatLongDate, greeting } from '@/lib/date'
 import { pickStable, plural } from '@/lib/utils'
@@ -36,6 +37,7 @@ export function Today() {
   const status = useDayStatus(date)
   const streak = useStreak()
   const missing = useMissingEssentials()
+  const duvidasAbertas = useCurriculumStore((s) => s.doubts.filter((d) => !d.resolvedAt).length)
 
   /**
    * Nunca fez backup: só cobra depois de uma semana de uso real — no primeiro
@@ -147,6 +149,28 @@ export function Today() {
             <p className="min-w-0 flex-1 text-[13px] text-ink-2">
               <span className="font-semibold text-ink">Faça um backup</span> — seus dados só
               existem neste aparelho.
+            </p>
+          </Card>
+        </Link>
+      )}
+
+      {/**
+       * Dúvidas abertas.
+       *
+       * Fica junto dos alertas do dia, e não escondido numa tela interna,
+       * porque a hora de lembrar é a de sair para a escola — é lá que a dúvida
+       * vira pergunta ao professor. Antes o único caminho até elas era um link
+       * dentro de Progresso, e na prática ninguém reencontrava o que errou.
+       */}
+      {duvidasAbertas > 0 && (
+        <Link to="/duvidas" className="block">
+          <Card variant="flat" className="flex items-center gap-3 border-warn/20 py-3.5">
+            <HelpCircle size={18} className="shrink-0 text-warn" />
+            <p className="min-w-0 flex-1 text-[13px] text-ink-2">
+              <span className="font-semibold text-ink">
+                {plural(duvidasAbertas, 'dúvida aberta', 'dúvidas abertas')}
+              </span>{' '}
+              — leve para o professor hoje.
             </p>
           </Card>
         </Link>

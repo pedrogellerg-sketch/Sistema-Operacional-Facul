@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Food } from '@/screens/Food'
 import { ImportPlans } from '@/screens/Import'
 import { Academic } from '@/screens/Academic'
+import { DoubtsScreen } from '@/screens/Doubts'
 import { CalendarScreen } from '@/screens/Calendar'
 import { Prepare } from '@/screens/Prepare'
 import { RealClass } from '@/screens/RealClass'
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/preparar/:lessonId" element={<Prepare />} />
         <Route path="/aula-real" element={<RealClass />} />
         <Route path="/academico" element={<Academic />} />
+        <Route path="/duvidas" element={<DoubtsScreen />} />
         <Route path="/estudos" element={<Study />} />
         <Route path="/treino" element={<Workout />} />
         <Route path="/comida" element={<Food />} />

@@ -80,17 +80,20 @@ apostila em destaque e videoaulas. Três telas entram nela: preparar amanhã
 texto — justo onde ler errado desloca o cronograma inteiro. **Não crie uma
 quarta.**
 
-**7. A barra inferior é a única navegação do celular.** O que não está em `TABS`,
-em `components/layout/AppShell.tsx`, **não existe no telefone** — e o telefone é
-onde o app é usado. O Calendário ficou meses só no menu de desktop, e na prática
-era como se a tela não tivesse sido construída. Antes de dar por pronta uma tela
-nova, confira se há caminho até ela no celular.
-
 **6. AV1 e AV2 são períodos, não provas.** `data/assessments.ts` separa o
 *formato* (fixo: objetiva de 90 questões em duas partes, ou dissertativa de três
 dias) das *datas* (do calendário), e distribui as partes pelos dias reservados.
 A ordem inverte a cada bimestre — no 3º a AV1 é a objetiva, no 4º é a
 dissertativa. Quem assumir "AV1 é sempre a objetiva" erra metade do ano.
+
+**7. Tela sem caminho é tela que não existe.** Duas funcionalidades inteiras
+ficaram invisíveis por isso — o Calendário, que só estava no menu de desktop, e
+o Banco de Dúvidas, que só se alcançava por um link dentro de Progresso. Nos
+dois casos o código estava certo e o usuário jurava que a função não existia.
+Antes de dar por pronta uma tela nova, percorra o caminho até ela **no celular**,
+partindo da tela inicial. O que não está em `TABS`, em
+`components/layout/AppShell.tsx`, precisa de um atalho explícito em alguma tela
+que o usuário visita todo dia.
 
 **Questões não entram no localStorage.** São dados de leitura, empacotados como
 chunk por disciplina em `src/data/questions/`. Só as respostas do usuário são
@@ -304,6 +307,10 @@ escreve de cabeça.** Ou se busca e se confere, ou não entra no produto.
 ---
 
 ## 6. Armadilhas do ambiente (economizam tempo)
+
+- **`npx tsc --noEmit` não verifica nada neste projeto.** O `tsconfig` usa
+  referências de projeto, e o comando solto passa mesmo com import faltando.
+  Use `npm run typecheck` (`tsc -b --noEmit`) ou `npm run build`.
 
 - **`Read` não abre PDF**: falta `poppler`. Extraia com `pdfjs-dist` em Node.
 - **Python está quebrado** para PDF (`cryptography` com `_cffi_backend` faltando).

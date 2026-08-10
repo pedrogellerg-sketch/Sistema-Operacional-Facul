@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { SkipForward } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, SkipForward } from 'lucide-react'
 
 import type { Question } from '@/types/curriculum'
 import { Button } from '@/components/ui/Button'
@@ -229,8 +230,23 @@ export function QuestionRunner({
           >
             {picked === current.correct
               ? 'Acertou.'
-              : `Errou — a resposta é ${current.correct}. Virou dúvida do tópico.`}
+              : `Errou — a resposta é ${current.correct}.`}
           </p>
+
+          {/**
+           * O aviso de que a questão virou dúvida só serve se houver como
+           * chegar até ela. Antes a frase dizia "virou dúvida do tópico" e o
+           * banco de dúvidas era inalcançável — a promessa não tinha porta.
+           */}
+          {picked !== current.correct && topicId && (
+            <Link
+              to="/duvidas"
+              className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3 underline underline-offset-4 hover:text-ink-2"
+            >
+              Virou dúvida — ver no banco de dúvidas
+              <ArrowUpRight size={13} />
+            </Link>
+          )}
           <Button variant="primary" size="lg" full onClick={next}>
             {idx + 1 >= questions.length ? 'Ver resultado' : 'Próxima questão'}
           </Button>

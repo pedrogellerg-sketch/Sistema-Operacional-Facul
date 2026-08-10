@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { CalendarClock, CheckCircle2, HelpCircle, Target, Trophy } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarClock, HelpCircle, Target, Trophy } from 'lucide-react'
 
 import type { ExamId } from '@/types/curriculum'
 import { EXAM_LABEL, TOPIC_STATE_COLOR, TOPIC_STATE_LABEL } from '@/types/curriculum'
 import type { TopicState } from '@/types/curriculum'
-import { Button, IconButton } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Card, SectionTitle } from '@/components/ui/Card'
-import { Chip } from '@/components/ui/Chip'
 import { ProgressBar } from '@/components/ui/Progress'
 import { Sheet } from '@/components/ui/Sheet'
 import { NumberStepper, TextArea } from '@/components/ui/Field'
@@ -85,7 +85,6 @@ export function Academic() {
       .sort((a, b) => b.total - a.total)
   }, [attempts, subjects])
 
-  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.name ?? id
 
   return (
     <div className="space-y-6">
@@ -266,42 +265,26 @@ export function Academic() {
         )}
       </section>
 
-      {/* ── Dúvidas abertas ─────────────────────────────── */}
+      {/**
+       * Só o atalho, não a lista.
+       *
+       * O banco de dúvidas tem tela própria agora (`/duvidas`), com filtro e
+       * agrupamento por matéria. Manter uma segunda cópia da lista aqui criaria
+       * duas fontes para a mesma coisa — o erro que a arquitetura deste projeto
+       * evita de propósito em estado, e que vale igual para telas.
+       */}
       {openDoubts.length > 0 && (
-        <section className="space-y-3">
-          <SectionTitle hint="Leve para o professor e marque como resolvida">
-            Banco de dúvidas
-          </SectionTitle>
-          <div className="space-y-2">
-            {openDoubts.slice(0, 12).map((d) => (
-              <Card key={d.id} className="p-3.5">
-                <div className="flex items-start gap-2.5">
-                  <HelpCircle size={15} className="mt-0.5 shrink-0 text-warn" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-snug text-ink-2">{d.text}</p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <Chip>{subjectName(d.subjectId)}</Chip>
-                      <Chip>{d.origin === 'exercicio' ? 'errei a questão' : d.origin}</Chip>
-                      <span className="tnum text-[11px] text-ink-3">
-                        {formatShortDate(d.createdAt)}
-                      </span>
-                    </div>
-                  </div>
-                  <IconButton
-                    label="Marcar como resolvida"
-                    onClick={() => {
-                      setAnswering(d.id)
-                      setAnswerText('')
-                    }}
-                    className="h-8 w-8"
-                  >
-                    <CheckCircle2 size={15} />
-                  </IconButton>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </section>
+        <Link to="/duvidas" className="block">
+          <Card variant="flat" className="flex items-center gap-3 border-warn/20 py-3.5">
+            <HelpCircle size={18} className="shrink-0 text-warn" />
+            <p className="min-w-0 flex-1 text-[13px] text-ink-2">
+              <span className="font-semibold text-ink">
+                {openDoubts.length} {openDoubts.length === 1 ? 'dúvida aberta' : 'dúvidas abertas'}
+              </span>{' '}
+              — abrir o banco de dúvidas.
+            </p>
+          </Card>
+        </Link>
       )}
 
       {/* ── Registrar simulado ──────────────────────────── */}
