@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, HelpCircle, Plus, Trash2 } from 'lucide-react'
+import { CheckCircle2, ChevronDown, HelpCircle, Plus, Trash2 } from 'lucide-react'
 
 import { Button, IconButton } from '@/components/ui/Button'
 import { Card, SectionTitle } from '@/components/ui/Card'
@@ -7,6 +7,7 @@ import { Chip, Segmented } from '@/components/ui/Chip'
 import { Sheet } from '@/components/ui/Sheet'
 import { TextArea } from '@/components/ui/Field'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { DoubtQuestion } from '@/components/study/DoubtQuestion'
 
 import { useAppStore } from '@/store/appStore'
 import { useCurriculumStore } from '@/store/curriculumStore'
@@ -53,6 +54,7 @@ export function DoubtsScreen() {
   const [novaOpen, setNovaOpen] = useState(false)
   const [novaText, setNovaText] = useState('')
   const [novaSubject, setNovaSubject] = useState<string>(subjects[0]?.id ?? 'mat')
+  const [aberta, setAberta] = useState<string | null>(null)
 
   const subjectName = (id: string) =>
     subjects.find((s) => s.id === id)?.name ??
@@ -130,9 +132,48 @@ export function DoubtsScreen() {
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <p className={cn('text-[13px] leading-snug', d.resolvedAt ? 'text-ink-3' : 'text-ink-2')}>
-                    {d.text}
-                  </p>
+                  {/**
+                   * O texto abre recortado em três linhas e o toque expande.
+                   * O recorte é só visual — o enunciado inteiro está guardado.
+                   * Antes ele era cortado na gravação, em 110 caracteres, e a
+                   * dúvida terminava no meio de uma frase para sempre.
+                   */}
+                  <button
+                    onClick={() => setAberta(aberta === d.id ? null : d.id)}
+                    className="w-full text-left"
+                  >
+                    {/* Aberta e com questão ligada, o painel abaixo já mostra o
+                        enunciado inteiro — repetir aqui seria o mesmo texto duas
+                        vezes na mesma tela. */}
+                    {!(aberta === d.id && d.questionId) && (
+                      <p
+                        className={cn(
+                          'text-[13px] leading-snug',
+                          d.resolvedAt ? 'text-ink-3' : 'text-ink-2',
+                          aberta !== d.id && 'line-clamp-3',
+                        )}
+                      >
+                        {d.text}
+                      </p>
+                    )}
+                    {/* Só oferece expandir quando há de fato mais a mostrar.
+                        As dúvidas gravadas antes deste campo existir não têm
+                        questão ligada e já cabem inteiras na lista — para elas
+                        o toque não revelaria nada. */}
+                    {(d.questionId || d.text.length > 150) && (
+                      <span className="mt-1 flex items-center gap-1 text-[11.5px] font-medium text-ink-3">
+                        {aberta === d.id ? 'Fechar' : d.questionId ? 'Ver a questão inteira' : 'Ver tudo'}
+                        <ChevronDown
+                          size={13}
+                          className={cn('transition-transform', aberta === d.id && 'rotate-180')}
+                        />
+                      </span>
+                    )}
+                  </button>
+
+                  {aberta === d.id && d.questionId && (
+                    <DoubtQuestion questionId={d.questionId} subjectId={d.subjectId} />
+                  )}
 
                   {d.answer && (
                     <p className="mt-2 rounded-xl bg-ok/10 px-3 py-2 text-[12.5px] leading-relaxed text-ink-2">

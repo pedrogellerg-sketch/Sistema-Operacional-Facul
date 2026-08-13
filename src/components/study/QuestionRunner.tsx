@@ -114,13 +114,22 @@ export function QuestionRunner({
       correct,
     })
 
-    // Errou: a questão vira dúvida do tópico sem o usuário precisar anotar.
+    /**
+     * Errou: a questão vira dúvida do tópico sem o usuário precisar anotar.
+     *
+     * O enunciado vai **inteiro**, e junto vai o identificador da questão. Antes
+     * era gravado um recorte de 110 caracteres e mais nada: a dúvida terminava
+     * cortada no meio de uma frase, sem alternativas e sem como reler a questão.
+     * O texto continua servindo de rótulo na lista; quem mostra a questão
+     * completa é o identificador.
+     */
     if (!correct && topicId) {
       addDoubt({
         topicId,
         subjectId,
-        text: `Errei: ${current.exam} ${current.year} nº ${current.number} — ${current.statement.slice(0, 110)}`,
+        text: `${current.exam} ${current.year} nº ${current.number} — ${current.statement}`,
         origin: 'exercicio',
+        questionId: current.id,
       })
     }
   }

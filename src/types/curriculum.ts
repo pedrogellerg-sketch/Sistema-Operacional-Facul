@@ -185,6 +185,15 @@ export interface Doubt {
   createdAt: ISODate
   resolvedAt: ISODate | null
   answer: string
+  /**
+   * A questão que originou a dúvida, quando ela nasceu de um erro.
+   *
+   * Sem isto, a dúvida guardava só um resumo do enunciado e o resto se perdia:
+   * não dava para reler a questão inteira, ver as alternativas nem lembrar o
+   * que foi marcado. `null` nas dúvidas anotadas à mão e nas antigas, gravadas
+   * antes deste campo existir.
+   */
+  questionId: string | null
 }
 
 // ─────────────────────────────────────────────────────────────

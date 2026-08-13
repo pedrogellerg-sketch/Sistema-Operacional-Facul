@@ -71,7 +71,13 @@ interface CurriculumActions {
 
   scheduleReview: (topicId: string, date: ISODate) => void
 
-  addDoubt: (data: { topicId: string; subjectId: string; text: string; origin: DoubtOrigin }) => void
+  addDoubt: (data: {
+    topicId: string
+    subjectId: string
+    text: string
+    origin: DoubtOrigin
+    questionId?: string | null
+  }) => void
   resolveDoubt: (id: string, answer: string) => void
   removeDoubt: (id: string) => void
 
@@ -205,7 +211,7 @@ export const useCurriculumStore = create<CurriculumStore>()(
         set((s) => ({ nextReview: { ...s.nextReview, [topicId]: date } })),
 
       // ── Dúvidas ──────────────────────────────────────
-      addDoubt: ({ topicId, subjectId, text, origin }) =>
+      addDoubt: ({ topicId, subjectId, text, origin, questionId }) =>
         set((s) => ({
           doubts: [
             ...s.doubts,
@@ -218,6 +224,7 @@ export const useCurriculumStore = create<CurriculumStore>()(
               createdAt: todayISO(),
               resolvedAt: null,
               answer: '',
+              questionId: questionId ?? null,
             },
           ],
         })),
